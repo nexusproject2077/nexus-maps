@@ -1,0 +1,326 @@
+/* Nexus Maps — correctifs fiabilité, responsive et accessibilité.
+   Chargé après style.css, sans retirer TCAT, couches, favoris ou thèmes. */
+
+:root {
+  --text-dim: #c3d2df;
+  --text-faint: #9db0c2;
+}
+[data-theme="light"] {
+  --text-dim: #40586c;
+  --text-faint: #5d7285;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100dvh;
+}
+body::after {
+  display: none !important;
+}
+#map {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+#map .maplibregl-canvas-container,
+#map .maplibregl-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+#map .maplibregl-canvas {
+  background: var(--bg) !important;
+}
+
+.loader.gone {
+  visibility: hidden;
+}
+.loader[aria-hidden="true"] {
+  display: none !important;
+}
+
+/* Un seul panneau principal à la fois : la fiche lieu masque le panneau. */
+body.place-open .panel-card.open {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.place-card {
+  z-index: 1200;
+  max-height: min(72dvh, 620px);
+}
+.place-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: visible;
+}
+.pa-btn {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 4px;
+}
+.pa-btn span:last-child {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.pa-btn[aria-pressed="true"] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+/* Résultats visibles et défilables, sans recouvrir les champs suivants. */
+.geo-results.inline {
+  max-height: min(44dvh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.route-field .geo-results {
+  position: static;
+  left: auto;
+  right: auto;
+  width: 100%;
+  max-height: 230px;
+  margin-top: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.route-field .geo-item,
+.geo-results.inline .geo-item {
+  min-height: 44px;
+}
+.route-go[disabled] {
+  opacity: .48;
+  cursor: not-allowed;
+  filter: grayscale(.35);
+}
+.route-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--cyan);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cyan);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Contrôles toujours dans l’écran, séparés du bouton position. */
+.maplibregl-ctrl-bottom-right {
+  right: calc(10px + var(--safe-r)) !important;
+  bottom: calc(54px + var(--safe-b)) !important;
+}
+.map-fab {
+  right: calc(14px + var(--safe-r));
+  bottom: calc(176px + var(--safe-b));
+  z-index: 980;
+}
+.map-status {
+  max-width: min(280px, calc(100vw - 44px));
+}
+.map-status strong,
+.map-status small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Récents supprimables et sources transparentes. */
+.recent-clear {
+  float: right;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--elev);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.recent-delete {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.recent-delete:hover,
+.recent-clear:hover {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+.sources-section p {
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.sources-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 11px;
+}
+.sources-list a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--elev);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sources-list a span {
+  color: var(--text-faint);
+  font-weight: 500;
+  text-align: right;
+}
+.sources-list a:hover,
+.sources-list a:focus-visible {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+@media (max-width: 760px) {
+  .liquid-nav {
+    left: max(6px, var(--safe-l));
+    right: max(6px, var(--safe-r));
+    bottom: calc(6px + var(--safe-b));
+    gap: 3px;
+    padding: 6px;
+  }
+  .nav-items {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .nav-btn {
+    flex: 1 1 0;
+    min-width: 46px;
+    min-height: 52px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 2px;
+    border-radius: 14px;
+  }
+  .nav-btn span {
+    display: block !important;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-btn svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+  }
+  .nav-meta {
+    flex: 0 0 auto;
+    gap: 3px;
+    padding-left: 4px;
+  }
+  .theme-btn,
+  .lang-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .panel-card {
+    left: max(6px, var(--safe-l));
+    right: max(6px, var(--safe-r));
+    bottom: calc(76px + var(--safe-b));
+    width: auto;
+    max-height: min(70dvh, 640px);
+  }
+  .place-card {
+    left: max(6px, var(--safe-l));
+    right: max(6px, var(--safe-r));
+    bottom: calc(76px + var(--safe-b));
+    width: auto;
+    max-height: min(70dvh, 640px);
+  }
+  .map-fab {
+    right: calc(12px + var(--safe-r));
+    bottom: calc(188px + var(--safe-b));
+  }
+  .maplibregl-ctrl-bottom-right {
+    right: calc(10px + var(--safe-r)) !important;
+    bottom: calc(76px + var(--safe-b)) !important;
+  }
+  .geo-results.inline {
+    max-height: 36dvh;
+  }
+  .place-actions {
+    gap: 6px;
+  }
+  .pa-btn {
+    min-height: 60px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .nav-btn {
+    min-width: 42px;
+  }
+  .nav-btn span {
+    font-size: 8px;
+  }
+  .theme-btn,
+  .lang-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cat-btn {
+    min-width: 0;
+  }
+  .cat-btn span:last-child {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1024px) {
+  .panel-card {
+    width: min(360px, calc(100vw - 32px));
+  }
+  .liquid-nav {
+    max-width: calc(100vw - 20px);
+  }
+}
+
+@media (min-width: 1280px) {
+  .panel-card {
+    width: 390px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-bar span {
+    animation: none !important;
+  }
+}

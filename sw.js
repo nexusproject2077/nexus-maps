@@ -1,23 +1,14 @@
-/* ============================================================
-   Nexus Maps — Service Worker (offline-first)
-   ------------------------------------------------------------
-   - Precache de la coquille de l'app (HTML/CSS/JS/icône).
-   - Runtime cache "stale-while-revalidate" pour les données
-     locales (nexus_data.json) et les tuiles/polices distantes,
-     afin que la carte reste utilisable hors-ligne après une
-     première visite.
-   - Aucune donnée personnelle n'est touchée : favoris et
-     signalements restent dans localStorage.
-   ============================================================ */
-const VERSION = 'v20';
+/* Nexus Maps — Service Worker offline-first.
+   Favoris et signalements restent dans localStorage, jamais dans ce cache. */
+const VERSION = 'v21';
 const SHELL_CACHE = 'nexus-shell-' + VERSION;
 const RUNTIME_CACHE = 'nexus-runtime-' + VERSION;
 
-// Coquille minimale (chemins relatifs à la portée du SW).
 const SHELL = [
   './',
   './index.html',
   './style.css?v=20',
+  './improvements.css?v=21',
   './config.js?v=20',
   './icons.js?v=20',
   './space.js?v=20',
@@ -26,54 +17,53 @@ const SHELL = [
   './gtfsrt.js?v=20',
   './realtime.js?v=20',
   './routing.js?v=20',
+  './improvements.js?v=21',
   './app.js?v=20',
   './i18n.js?v=20',
   './icon.svg',
   './manifest.json',
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      // addAll échoue en bloc : on tolère les absences en ajoutant un par un.
-      .then((cache) => Promise.allSettled(SHELL.map((u) => cache.add(u))))
+      .then(cache => Promise.allSettled(SHELL.map(url => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys.filter((k) => k !== SHELL_CACHE && k !== RUNTIME_CACHE)
-          .map((k) => caches.delete(k))
-    )).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key !== SHELL_CACHE && key !== RUNTIME_CACHE)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
-// Détermine si une requête est "cachable" (GET http/https uniquement).
-function cachable(req) {
-  return req.method === 'GET' && /^https?:/.test(req.url);
+function cachable(request) {
+  return request.method === 'GET' && /^https?:/.test(request.url);
+}
+function isLiveOrSearch(url) {
+  return /data\.gouv\.fr|corsproxy\.io|allorigins\.win|photon\.komoot\.io|overpass|routing\.openstreetmap\.de/.test(url.hostname);
 }
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (!cachable(req)) return;
-
-  const url = new URL(req.url);
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (!cachable(request)) return;
+  const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
 
-  // Le flux temps réel (GTFS-RT) et les proxys CORS ne doivent jamais être
-  // servis depuis le cache : on laisse le réseau gérer.
-  if (/data\.gouv\.fr|corsproxy\.io|allorigins\.win/.test(url.hostname)) return;
+  // Temps réel, recherche et itinéraires : toujours réseau, jamais cache.
+  if (isLiveOrSearch(url)) return;
 
-  // Les navigations privilégient toujours la dernière version disponible.
-  // Le cache ne sert que de repli hors-ligne, ce qui évite une UI obsolète
-  // après un déploiement du service worker.
-  if (req.mode === 'navigate') {
+  if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);
       try {
-        const fresh = await fetch(req);
+        const fresh = await fetch(request);
         if (fresh?.ok) cache.put('./index.html', fresh.clone()).catch(() => {});
         return fresh;
       } catch {
@@ -84,25 +74,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate : réponse immédiate du cache, mise à jour en fond.
   event.respondWith((async () => {
     const cache = await caches.open(sameOrigin ? SHELL_CACHE : RUNTIME_CACHE);
-    const cached = await cache.match(req);
-    const network = fetch(req).then((res) => {
-      if (res && (res.ok || res.type === 'opaque')) {
-        cache.put(req, res.clone()).catch(() => {});
+    const cached = await cache.match(request);
+    const network = fetch(request).then(response => {
+      if (response && (response.ok || response.type === 'opaque')) {
+        cache.put(request, response.clone()).catch(() => {});
       }
-      return res;
+      return response;
     }).catch(() => null);
-
-    if (cached) { network; return cached; }
-    const res = await network;
-    if (res) return res;
-    return new Response('Hors-ligne', { status: 503, statusText: 'Offline' });
+    if (cached) return cached;
+    const response = await network;
+    return response || new Response('Hors-ligne', { status: 503, statusText: 'Offline' });
   })());
 });
 
-// Permet à la page de forcer l'activation d'un SW mis à jour.
-self.addEventListener('message', (e) => {
-  if (e.data === 'skipWaiting') self.skipWaiting();
+self.addEventListener('message', event => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
 });
