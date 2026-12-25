@@ -93,7 +93,14 @@
   }
   const placeCard = $('#placeCard');
   if (placeCard) {
-    new MutationObserver(syncSaveButton).observe(placeCard, {
+    new MutationObserver(() => {
+      syncSaveButton();
+      if (placeCard.classList.contains('open')) {
+        const markers = $$('.maplibregl-marker.fav-marker');
+        const searchMarker = markers[markers.length - 1];
+        if (searchMarker) searchMarker.dataset.searchMarker = 'true';
+      }
+    }).observe(placeCard, {
       attributes: true,
       childList: true,
       subtree: true,
@@ -114,7 +121,7 @@
     NexusStore.removeFavorite(existing.id);
     const rows = $$('#favList .fav-row');
     if (rows[index]) rows[index].remove();
-    const markers = $$('.maplibregl-marker.fav-marker');
+    const markers = $$('.maplibregl-marker.fav-marker:not([data-search-marker])');
     if (markers[index]) markers[index].remove();
     if ($('#statFav')) $('#statFav').textContent = NexusStore.getFavorites().length;
     if (!NexusStore.getFavorites().length && $('#favList')) {
@@ -198,6 +205,7 @@
       }, 0);
     });
     input.addEventListener('input', () => {
+      if (id === 'favInput') return;
       if (selectedLabels.has(id) && input.value !== selectedLabels.get(id)) {
         staleFields.add(id);
       } else {
