@@ -1,6 +1,6 @@
 /* Nexus Maps — Service Worker offline-first.
    Favoris et signalements restent dans localStorage, jamais dans ce cache. */
-const VERSION = 'v21';
+const VERSION = 'v22';
 const SHELL_CACHE = 'nexus-shell-' + VERSION;
 const RUNTIME_CACHE = 'nexus-runtime-' + VERSION;
 
@@ -8,18 +8,18 @@ const SHELL = [
   './',
   './index.html',
   './style.css?v=20',
-  './improvements.css?v=21',
-  './config.js?v=20',
+  './improvements.css?v=22',
+  './config.js?v=22',
   './icons.js?v=20',
   './space.js?v=20',
   './store.js?v=20',
   './busengine.js?v=20',
-  './gtfsrt.js?v=20',
-  './realtime.js?v=20',
+  './gtfsrt.js?v=22',
+  './realtime.js?v=22',
   './routing.js?v=20',
   './improvements.js?v=21',
-  './app.js?v=20',
-  './i18n.js?v=20',
+  './app.js?v=22',
+  './i18n.js?v=22',
   './icon.svg',
   './manifest.json',
 ];
@@ -47,7 +47,7 @@ function cachable(request) {
   return request.method === 'GET' && /^https?:/.test(request.url);
 }
 function isLiveOrSearch(url) {
-  return /data\.gouv\.fr|corsproxy\.io|allorigins\.win|photon\.komoot\.io|overpass|routing\.openstreetmap\.de/.test(url.hostname);
+  return /data\.gouv\.fr|corsproxy\.io|allorigins\.win|workers\.dev|photon\.komoot\.io|overpass|routing\.openstreetmap\.de/.test(url.hostname);
 }
 
 self.addEventListener('fetch', event => {

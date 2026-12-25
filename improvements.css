@@ -324,3 +324,9 @@ body.place-open .panel-card.open {
     animation: none !important;
   }
 }
+
+/* Bus en direct TCAT */
+.live-section .live-status{margin:.35rem 0 .6rem;line-height:1.45}
+.live-section .live-status.offline{opacity:.78}
+.live-section .hint{margin-top:.55rem}
+.rt-popup .rt-follow,.rt-popup .rt-retry{min-height:40px}

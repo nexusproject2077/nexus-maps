@@ -282,12 +282,12 @@
 
   // ===== Animation des bus (positions GPS réelles si dispo, sinon estimées) =====
   let simTime=new Date(), lastFrame=performance.now();
-  function liveBuses(){ return NexusRT.hasVehicles() && NexusRT.isFresh(); }
+  function liveBuses(){ return NexusRT.vehicleIsFresh(); }
   function renderRealVehicles(){
     if(!state.buses) return; const src=map.getSource('buses'); if(!src) return;
     const veh=NexusRT.vehicles().filter(v=>!v.routeId || activeRoutes.has(v.routeId));
     src.setData({type:'FeatureCollection',features:veh.map(v=>({type:'Feature',
-      properties:{id:v.id||v.tripId||'',label:v.label||'',routeId:v.routeId||'',bearing:v.bearing||0,live:true,color:(NexusBus.routes[v.routeId]||{}).color||'#2bd9f5'},
+      properties:{id:v.id||v.tripId||'',label:v.label||'',routeId:v.routeId||'',bearing:v.bearing||0,speed:v.speed||0,timestamp:v.timestamp||0,live:true,color:(NexusBus.routes[v.routeId]||{}).color||'#2bd9f5'},
       geometry:{type:'Point',coordinates:[v.lon,v.lat]}}))});
   }
   function animate(now){
@@ -322,7 +322,7 @@
   $('#togBuses').onchange=e=>{
     state.buses=e.target.checked;
     applyVisibility();
-    if(state.buses && liveBuses()) renderRealVehicles();
+    if(state.buses){ NexusRT.refresh(); if(liveBuses()) renderRealVehicles(); }
     if(!state.buses && activeVehiclePopup?.popup) activeVehiclePopup.popup.remove();
   };
   $('#togPoi').onchange=e=>{state.poi=e.target.checked; applyVisibility(); if(state.poi) schedulePOIs();};
@@ -789,7 +789,7 @@
       const list=NexusRT.arrivals(stopId).filter(a=>a.time*1000>now-30000).slice(0,6);
       if(!list.length){
         const unavailable=!NexusRT.isFresh();
-        body=`<div class="rt-empty">${unavailable?'Temps réel indisponible — nouvelle tentative automatique.':'Aucun passage à venir.'}</div>`+
+        body=`<div class="rt-empty">${unavailable?'Temps réel indisponible, nouvelle tentative automatique.':'Aucun passage temps réel à venir pour cet arrêt.'}</div>`+
           (unavailable?'<button class="rt-retry" type="button">Réessayer maintenant</button>':'');
       }
       else body=list.map(a=>{const rt=NexusBus.routes[a.route]||{};
@@ -797,7 +797,7 @@
           `<span class="rt-when">${fmtCountdown(a.time)}</span>${delayBadge(a.delay)}</div>`;}).join('');
     }
     return `<div class="rt-pop"><div class="rt-head">${name||'Arrêt'}</div><div class="rt-list">${body}</div>`+
-      `<div class="rt-foot">Prochains passages · temps réel TCAT</div></div>`;
+      `<div class="rt-foot">Prochains passages · ${NexusRT.tripIsFresh()?'temps réel TCAT officiel':'flux TCAT en attente'} · CA Troyes Champagne Métropole / TCAT (ODbL)</div></div>`;
   }
   function showStopArrivals(stopId,name,lngLat){
     if(typeof addVisitedStop==='function') addVisitedStop(stopId);
@@ -822,9 +822,11 @@
     const id=escapeHTML(v.id||v.tripId||'');
     const label=escapeHTML(v.label||((rt.short||v.routeId)?'Ligne '+(rt.short||v.routeId):'Bus TCAT'));
     const line=rt.short||v.routeId||'—';
-    const mode=v.live?'Position GPS en direct':'Position estimée';
+    const age=v.timestamp?Math.max(0,Math.round(Date.now()/1000-v.timestamp)):null;
+    const speed=v.speed?` · ${Math.round(v.speed*3.6)} km/h`:'';
+    const mode=v.live?`Position GPS TCAT${age!=null?' · il y a '+age+' s':''}${speed}`:'Position estimée depuis les horaires, pas un GPS';
     const follow=v.live?`<button class="rt-follow" type="button" data-vehicle-id="${id}">${followedVehicleId===String(v.id||v.tripId||'')?'Arrêter le suivi':'Suivre ce bus'}</button>`:'';
-    return `<div class="rt-pop"><div class="rt-head">${label}</div><div class="rt-list"><div class="rt-row"><span class="rt-badge" style="background:${escapeHTML(rt.color||v.color||'#2bd9f5')};color:${escapeHTML(rt.text||'#fff')}">${escapeHTML(line)}</span><span class="rt-when">${escapeHTML(mode)}</span></div></div>${follow}<div class="rt-foot">TCAT · actualisation automatique</div></div>`;
+    return `<div class="rt-pop"><div class="rt-head">${label}</div><div class="rt-list"><div class="rt-row"><span class="rt-badge" style="background:${escapeHTML(rt.color||v.color||'#2bd9f5')};color:${escapeHTML(rt.text||'#fff')}">${escapeHTML(line)}</span><span class="rt-when">${escapeHTML(mode)}</span></div></div>${follow}<div class="rt-foot">Actualisation automatique · données TCAT ODbL</div></div>`;
   }
   function wireVehiclePopup(popup,vehicle){
     const btn=popup.getElement()?.querySelector('.rt-follow');
@@ -858,7 +860,7 @@
   }
   map.on('click','buses',(e)=>{
     const p=e.features?.[0]?.properties; if(!p) return;
-    const vehicle={...p,id:p.id||'',tripId:p.tripId||'',routeId:p.routeId||'',label:p.label||'',bearing:Number(p.bearing)||0,lat:e.lngLat.lat,lon:e.lngLat.lng,live:p.live===true||p.live==='true',estimated:p.estimated===true||p.estimated==='true',color:p.color};
+    const vehicle={...p,id:p.id||'',tripId:p.tripId||'',routeId:p.routeId||'',label:p.label||'',bearing:Number(p.bearing)||0,speed:Number(p.speed)||0,timestamp:Number(p.timestamp)||0,lat:e.lngLat.lat,lon:e.lngLat.lng,live:p.live===true||p.live==='true',estimated:p.estimated===true||p.estimated==='true',color:p.color};
     showVehiclePopup(vehicle,e.lngLat);
   });
   map.on('mouseenter','buses',()=>{map.getCanvas().style.cursor='pointer';});
@@ -870,14 +872,35 @@
   }
 
   // Démarrage du flux temps réel + réactions aux mises à jour
-  function updateRealtimeStatus(){
-    const el=$('#rtStatus'); if(!el) return;
-    const vehicle=NexusRT.vehicleIsFresh(), trip=NexusRT.tripIsFresh();
-    const offline=!vehicle&&!trip;
-    el.textContent=T(vehicle&&trip?'status.live':(vehicle||trip?'status.partial':'status.offline'));
-    el.classList.toggle('offline',offline);
-    el.closest('.map-status')?.classList.toggle('offline',offline);
+  function fmtAge(ms){
+    if(ms==null) return 'jamais';
+    const s=Math.max(0,Math.round(ms/1000));
+    return s<60 ? 'il y a '+s+' s' : 'il y a '+Math.round(s/60)+' min';
   }
+  function updateRealtimeStatus(){
+    const st=NexusRT.status();
+    const el=$('#rtStatus');
+    if(el){
+      const offline=!st.vehicleFresh&&!st.tripFresh;
+      el.textContent=st.vehicleFresh
+        ? 'TCAT en direct · '+st.vehicleCount+' bus'
+        : (st.tripFresh ? 'Passages TCAT en direct' : T('status.offline'));
+      el.classList.toggle('offline',offline);
+      el.closest('.map-status')?.classList.toggle('offline',offline);
+    }
+    const live=$('#liveStatus');
+    if(live){
+      live.textContent=st.vehicleFresh
+        ? st.vehicleCount+' bus GPS en direct, mis à jour '+fmtAge(st.vehicleAgeMs)+'. Clique un bus pour le suivre.'
+        : 'GPS TCAT indisponible pour le moment'+(st.error?' ('+st.error+')':'')+'. Les bus affichés sont estimés depuis les horaires.';
+      live.classList.toggle('offline',!st.vehicleFresh);
+    }
+  }
+  $('#liveRefresh')?.addEventListener('click',async e=>{
+    e.currentTarget.disabled=true;
+    await NexusRT.refresh();
+    e.currentTarget.disabled=false;
+  });
   NexusRT.onUpdate(()=>{
     if(state.buses && liveBuses()) renderRealVehicles();
     if(activeStopPopup&&activeStopPopup.popup&&activeStopPopup.popup.isOpen()){
@@ -897,11 +920,6 @@
   NexusRT.start();
   updateRealtimeStatus();
 
-  // Debug temps réel : nombre de véhicules et d'arrêts avec passages
-  NexusRT.onUpdate(()=>{
-    try{ console.log('🚍 Véhicules live :', NexusRT.vehicles().length,
-      '· arrêts avec passages :', NexusBus.stops.filter(s=>NexusRT.arrivals(s.id).length).length); }catch(e){}
-  });
 
   // ============================================================
   //  Fonctionnalités gratuites (offline-first, tout côté client)

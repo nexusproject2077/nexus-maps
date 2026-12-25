@@ -34,7 +34,12 @@ const NEXUS_CONFIG = {
   TCAT_VEHICLE_URL: "https://www.data.gouv.fr/api/1/datasets/r/98230d13-cccb-4c27-b0bc-d1b9341ca77b",
   TCAT_TRIP_URL: "https://www.data.gouv.fr/api/1/datasets/r/8dc66569-b744-4d22-95df-f8496e8eddb6",
   TCAT_RT_URL: "https://www.data.gouv.fr/api/1/datasets/r/8dc66569-b744-4d22-95df-f8496e8eddb6",
+  // Le producteur TCAT redirige vers HTTP sans CORS : bloqué depuis
+  // GitHub Pages (HTTPS). Relais Cloudflare gratuit déployé le
+  // 26 décembre 2026, liste blanche /vehicles et /trips seulement.
+  TCAT_RT_RELAY_BASE: "https://nexus-tcat-relay.merickoken54.workers.dev",
   TCAT_RT_PROXY: "",
-  TCAT_RT_INTERVAL: 15000,
+  TCAT_RT_INTERVAL: 20000,
   TCAT_RT_FRESHNESS: 90000,
+  TCAT_RT_TIMEOUT: 8000,
 };
