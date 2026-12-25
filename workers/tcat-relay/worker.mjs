@@ -4,8 +4,19 @@
    officiels en liste blanche et les renvoie en HTTPS avec CORS.
    Aucune clé, aucun secret, aucune donnée personnelle. */
 const FEEDS = {
-  '/vehicles': 'https://www.data.gouv.fr/api/1/datasets/r/98230d13-cccb-4c27-b0bc-d1b9341ca77b',
-  '/trips': 'https://www.data.gouv.fr/api/1/datasets/r/8dc66569-b744-4d22-95df-f8496e8eddb6'
+  '/vehicles': [
+    // Producteur officiel TCAT (la redirection data.gouv.fr y mène).
+    // Les portails data.gouv.fr renvoient 403 aux IP Cloudflare :
+    // ils restent en secours si l'adresse du producteur change.
+    'http://94.143.218.42:13486/ProfilGtfsRt2_0RSProducer-TCAT/VehiclePosition.pb',
+    'https://transport.data.gouv.fr/resources/81543/download',
+    'https://www.data.gouv.fr/api/1/datasets/r/98230d13-cccb-4c27-b0bc-d1b9341ca77b'
+  ],
+  '/trips': [
+    'http://94.143.218.42:13486/ProfilGtfsRt2_0RSProducer-TCAT/TripUpdate.pb',
+    'https://transport.data.gouv.fr/resources/81544/download',
+    'https://www.data.gouv.fr/api/1/datasets/r/8dc66569-b744-4d22-95df-f8496e8eddb6'
+  ]
 };
 const ATTRIBUTION = 'CA Troyes Champagne Metropole / TCAT - transport.data.gouv.fr (ODbL)';
 
@@ -29,8 +40,8 @@ async function handle(request) {
       { headers: corsHeaders({ 'Cache-Control': 'no-store' }) }
     );
   }
-  const upstream = FEEDS[url.pathname];
-  if (!upstream) {
+  const upstreams = FEEDS[url.pathname];
+  if (!upstreams) {
     return Response.json(
       { error: 'Flux inconnu. Utiliser /vehicles ou /trips.' },
       { status: 404, headers: corsHeaders() }
@@ -48,21 +59,23 @@ async function handle(request) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
   }
-  let res;
-  try {
-    res = await fetch(upstream, {
-      headers: { 'Accept': 'application/x-protobuf, application/octet-stream, */*' },
-      cf: { cacheTtl: 10, cacheEverything: true }
-    });
-  } catch {
-    return Response.json(
-      { error: 'Flux TCAT temporairement indisponible.' },
-      { status: 502, headers: corsHeaders({ 'Cache-Control': 'no-store' }) }
-    );
+  let res = null;
+  const upstreamStatuses = [];
+  for (const upstream of upstreams) {
+    try {
+      const candidate = await fetch(upstream, {
+        redirect: 'follow',
+        headers: { 'Accept': 'application/x-protobuf, application/octet-stream, */*' }
+      });
+      upstreamStatuses.push(candidate.status);
+      if (candidate.ok) { res = candidate; break; }
+    } catch {
+      upstreamStatuses.push('network');
+    }
   }
-  if (!res.ok) {
+  if (!res) {
     return Response.json(
-      { error: 'Flux TCAT temporairement indisponible.' },
+      { error: 'Flux TCAT temporairement indisponible.', upstreamStatuses },
       { status: 502, headers: corsHeaders({ 'Cache-Control': 'no-store' }) }
     );
   }
