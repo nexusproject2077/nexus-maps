@@ -1,1 +1,10 @@
-{"description":"Carte locale de Troyes, privée et sans compte","name":"nexus-maps","private":true,"scripts":{"check":"node --check config.js && node --check routing.js && node --check store.js && node --check improvements.js && node --check sw.js","test":"node --test tests/maps.test.mjs"},"version":"1.1.0"}
+{
+  "description": "Carte locale de Troyes, privée et sans compte",
+  "name": "nexus-maps",
+  "private": true,
+  "scripts": {
+    "check": "node --check config.js && node --check routing.js && node --check store.js && node --check improvements.js && node --check sw.js && node --check gtfsrt.js && node --check realtime.js && node --check app.js && node --check i18n.js && node --check workers/tcat-relay/worker.mjs",
+    "test": "node --test tests/maps.test.mjs"
+  },
+  "version": "1.1.0"
+}

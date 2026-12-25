@@ -8,6 +8,7 @@ Carte locale de Troyes, privée et sans compte : recherche de lieux, catégories
 - Recherche française biaisée vers Troyes avec la Base Adresse Nationale et Photon
 - Catégories OpenStreetMap autour de Troyes avec Overpass, triées par distance
 - Itinéraires OSRM gratuits, sans clé, avec étapes en français
+- Bus en direct : positions GPS TCAT et prochains passages temps réel, clic sur un bus pour le suivre, filtres par ligne
 - Arrêts, lignes et prochains passages du réseau TCAT
 - Favoris, statistiques et signalements conservés uniquement dans le navigateur
 - Thème clair ou sombre, interface responsive et PWA installable
@@ -41,6 +42,7 @@ Services ouverts utilisés :
 - Photon pour la recherche de lieux
 - Overpass pour les catégories locales
 - OSRM FOSSGIS pour les itinéraires
-- Flux officiels TCAT publiés sur data.gouv.fr
+- Flux officiels TCAT GTFS-RT publiés sur data.gouv.fr, licence ODbL, attribution CA Troyes Champagne Métropole / TCAT
+- Relais gratuit `workers/tcat-relay` : le producteur TCAT redirige vers HTTP sans CORS, bloqué depuis une page HTTPS. Déployer le Worker Cloudflare gratuit puis renseigner `TCAT_RT_RELAY_BASE` dans `config.js`. Sans relais, les bus affichés sont estimés depuis les horaires et libellés comme tels, jamais comme du GPS
 
 Les services publics gratuits ont des limites d’usage raisonnable. Si Nexus Maps grandit, prévoir un cache, un relais ou une instance auto-hébergée plutôt qu’un service payant par défaut.

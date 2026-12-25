@@ -42,6 +42,12 @@
     const i32 = (n) => (n === undefined) ? undefined : (n >= 2147483648 && n < 4294967296 ? n - 4294967296 : (n < 4294967296 ? n : undefined));
 
     const root = decode(0, buf.length);
+    const head = sub(first(root[1])) || {};
+    const header = {
+      version: str(first(head[1])),
+      incrementality: first(head[2]),
+      timestamp: first(head[3])
+    };
     const entities = root[2] || [];
     const tripUpdates = [], vehicles = [];
 
@@ -74,20 +80,24 @@
         const trip = sub(first(vp[1])) || {};
         const pos = sub(first(vp[2])) || {};
         const vd = sub(first(vp[8])) || {};
-        const lat = f32(first(pos[1])), lon = f32(first(pos[2])), bearing = f32(first(pos[5]));
+        const lat = f32(first(pos[1])), lon = f32(first(pos[2])), bearing = f32(first(pos[5])), speed = f32(first(pos[6]));
         if (lat !== undefined && lon !== undefined)
           vehicles.push({
             id: str(first(vd[1])) || str(first(e[1])),
             label: str(first(vd[2])),
             routeId: str(first(trip[5])),
             tripId: str(first(trip[1])),
-            lat, lon, bearing,
+            lat, lon, bearing, speed,
+            currentStopSequence: first(vp[3]),
+            currentStatus: first(vp[4]),
+            stopId: str(first(vp[7])),
             timestamp: first(vp[5])
           });
       }
     }
-    return { tripUpdates, vehicles };
+    return { header, tripUpdates, vehicles };
   }
 
   global.NexusGTFSRT = { parse };
-})(window);
+})(typeof window !== 'undefined' ? window : globalThis);
+if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.NexusGTFSRT;
